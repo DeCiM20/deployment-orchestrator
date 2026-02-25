@@ -37,3 +37,6 @@ echo "♻️  Reloading Nginx..."
 sudo systemctl reload nginx
 
 echo "✅ Nginx configuration for $APP_NAME ($DOMAIN) complete!"
+if [[ $DOMAIN =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; then
+    echo "⚠️  Note: You are using an IP address. SSL (enable-ssl.sh) will not work."
+fi

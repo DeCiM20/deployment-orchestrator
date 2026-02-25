@@ -31,7 +31,12 @@ if [ ! -d "$APP_DIR" ]; then
     fi
     
     # Ask for Domain and Port
-    read -p "❓ Domain for this app (e.g., app.example.com): " DOMAIN
+    read -p "❓ Domain for this app (leave empty to use Public IP): " DOMAIN
+    if [ -z "$DOMAIN" ]; then
+        echo "🔍 No domain provided. Fetching Public IP..."
+        DOMAIN=$(curl -s https://icanhazip.com || curl -s https://ifconfig.me)
+        echo "🌐 Using Public IP: $DOMAIN"
+    fi
     read -p "❓ Port this app runs on (e.g., 4000): " PORT
     
     # Save config

@@ -6,6 +6,7 @@ A collection of lightweight, production-ready shell scripts to manage applicatio
 - **Secure**: No application ports are ever exposed to the public internet via the firewall.
 - **Controlled**: Only Nginx (80/443) and SSH (22) are open.
 - **Predictable**: Applications run in isolated Docker containers, proxied via Nginx.
+- **Shared Infrastructure**: A global `infra-net` network allows apps to communicate with shared services like Postgres and Redis.
 
 ---
 
@@ -13,76 +14,47 @@ A collection of lightweight, production-ready shell scripts to manage applicatio
 
 ### 1️⃣ `bootstrap.sh`
 **Purpose**: One-time server initialization.
-- Updates system packages
-- Installs Docker & Docker Compose
-- Installs Nginx, Certbot (for SSL), & UFW
-- Creates `/srv/apps` for your deployments
-
-**Example**:
-```bash
-sudo ./bootstrap.sh
-```
+- Updates system packages and installs Docker, Nginx, Certbot, and UFW.
+- Creates `/srv/apps` for your deployments.
+- **Automatically initializes global infrastructure** (Network, Postgres, Redis).
 
 ### 2️⃣ `firewall-setup.sh`
 **Purpose**: Secure the server with a strict firewall.
-- Sets "Deny All" as default for incoming traffic
-- Allows ports 22, 80, and 443
-
-**Example**:
-```bash
-sudo ./firewall-setup.sh
-```
+- Allows only ports 22, 80, and 443.
 
 ### 3️⃣ `deploy.sh`
 **Purpose**: Deploy or update a specific application.
-- Prompts for Domain and Port on first run
-- Uses `create-nginx.sh` for proxy configuration
-- Runs `docker compose up -d`
+- Supports **Domain-based** or **IP-based** deployment.
+- If no domain is provided, it automatically detects your server's Public IP.
+- Orchestrates Nginx config and Docker containers.
 
-**Example**:
-```bash
-./deploy.sh my-api
-```
-
-### 4️⃣ `create-nginx.sh`
-**Purpose**: Generate Nginx configuration safely.
-- Copies template and replaces placeholders
-- Handles symlinking and service reload
-
-**Example**:
-```bash
-./create-nginx.sh my-api api.example.com 8080
-```
-
-### 5️⃣ `enable-ssl.sh`
+### 4️⃣ `enable-ssl.sh`
 **Purpose**: Enable HTTPS for a domain using Certbot.
-- Wraps Certbot's Nginx plugin
+- **Blocked for IP addresses** (Let's Encrypt requires a domain).
 
-**Example**:
-```bash
-./enable-ssl.sh api.example.com
-```
+> [!NOTE]
+> **What Certbot does for you:**
+> 1. Verifies domain ownership via HTTP challenge.
+> 2. Generates a valid SSL certificate.
+> 3. Edits Nginx config to add the HTTPS block.
+> 4. Configures auto-renewal chron jobs.
+> 5. Reloads Nginx to apply changes.
 
-### 6️⃣ `restart.sh`
-**Purpose**: Safely restart an existing application.
-```bash
-./restart.sh my-api
-```
+### 5️⃣ `setup-infra.sh`
+**Purpose**: Initialize the shared backbone.
+- Creates `infra-net` docker network.
+- Starts global Postgres and Redis containers.
 
-### 7️⃣ `logs.sh`
-**Purpose**: Quickly view real-time logs for an application.
-```bash
-./logs.sh my-api
-```
+---
 
-### 8️⃣ `remove.sh`
-**Purpose**: **(Destructive)** Completely delete an application and its configuration.
-```bash
-./remove.sh my-api
-```
+## 🛠️ Global Infrastructure
 
-### 9️⃣ `nginx-template.conf`
-**Purpose**: Reusable Nginx configuration template.
+Shared services are managed in the `infra/` directory. By default, they are connected to the `infra-net` network.
+
+- **Postgres**: `global-postgres:5432`
+- **Redis**: `global-redis:6379`
+
+Any app you deploy can join the `infra-net` to access these services without exposing them publicly.
 
 ---
 
@@ -102,7 +74,9 @@ sudo ./firewall-setup.sh
    ```bash
    ./deploy.sh <your-app-name>
    ```
-5. **Enable SSL** (Optional but recommended):
+   *Tip: Leave the domain prompt empty if you only want to use the Public IP.*
+
+5. **Enable SSL**:
    ```bash
    ./enable-ssl.sh <your-domain>
    ```

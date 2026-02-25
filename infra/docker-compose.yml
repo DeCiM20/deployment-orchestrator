@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: global-postgres
+    restart: always
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - infra-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: global-redis
+    restart: always
+    volumes:
+      - redis_data:/data
+    networks:
+      - infra-net
+
+networks:
+  infra-net:
+    external: true
+
+volumes:
+  postgres_data:
+  redis_data:

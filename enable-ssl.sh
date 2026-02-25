@@ -12,6 +12,13 @@ if [ -z "$DOMAIN" ]; then
     exit 1
 fi
 
+# Check if it's an IP address (basic IPv4 regex)
+if [[ $DOMAIN =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; then
+    echo "❌ Error: SSL certificates cannot be issued for raw IP addresses via Let's Encrypt."
+    echo "Please use a domain name for SSL."
+    exit 1
+fi
+
 echo "🔒 Enabling SSL for $DOMAIN..."
 
 # Check if certbot is installed

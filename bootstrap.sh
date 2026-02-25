@@ -38,4 +38,8 @@ TARGET_USER=${SUDO_USER:-$USER}
 echo "🔐 Setting permissions for $TARGET_USER on /srv/apps..."
 chown -R "$TARGET_USER":"$TARGET_USER" /srv/apps
 
+# 8. Setup Global Infrastructure
+echo "🏗️  Initializing global infrastructure (Postgres, Redis, Network)..."
+bash "$(dirname "$0")/setup-infra.sh"
+
 echo "✅ Bootstrap complete! Your server is ready."
