@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# One-time server initialization script to prepare a fresh VPS/EC2 to host Docker apps.
+set -e
+
+echo "🚀 Starting server bootstrap..."
+
+# 1. Update system
+echo "🔄 Updating system packages..."
+apt update && apt upgrade -y
+
+# 2. Install docker and dependencies
+echo "🐳 Installing Docker and Docker Compose plugin..."
+apt install -y apt-transport-https ca-certificates curl software-properties-common
+apt install -y docker.io docker-compose-plugin
+
+# 3. Enable and start docker
+echo "⚙️ Enabling Docker service..."
+systemctl enable docker
+systemctl start docker
+
+# 4. Install nginx & certbot
+echo "🔌 Installing Nginx and Certbot..."
+apt install -y nginx certbot python3-certbot-nginx
+systemctl enable nginx
+systemctl start nginx
+
+# 5. Install ufw
+echo "🛡️ Installing UFW (Uncomplicated Firewall)..."
+apt install -y ufw
+
+# 6. Create app directory
+echo "📁 Creating base application directory at /srv/apps..."
+mkdir -p /srv/apps
+
+# 7. Set permissions
+# Using the current SUDO_USER if available, otherwise current USER
+TARGET_USER=${SUDO_USER:-$USER}
+echo "🔐 Setting permissions for $TARGET_USER on /srv/apps..."
+chown -R "$TARGET_USER":"$TARGET_USER" /srv/apps
+
+echo "✅ Bootstrap complete! Your server is ready."
