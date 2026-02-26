@@ -12,12 +12,23 @@ else
     echo "✅ Docker network 'infra-net' already exists."
 fi
 
-# 2. Start infrastructure containers
+# 2. Get Infrastructure Password
+if [ -z "$POSTGRES_PASSWORD" ]; then
+    read -sp "🔑 Enter PostgreSQL Password: " POSTGRES_PASSWORD
+    echo "" # New line after masked input
+fi
+
+if [ -z "$POSTGRES_PASSWORD" ]; then
+    echo "❌ Error: PostgreSQL password cannot be empty."
+    exit 1
+fi
+
+# 3. Start infrastructure containers
 INFRA_DIR="$(dirname "$0")/infra"
 if [ -d "$INFRA_DIR" ]; then
     echo "🚀 Starting Postgres and Redis..."
     cd "$INFRA_DIR"
-    docker compose up -d
+    POSTGRES_PASSWORD=$POSTGRES_PASSWORD docker compose up -d
     echo "✅ Infrastructure containers are up."
 else
     echo "❌ Error: Infrastructure directory not found at $INFRA_DIR"
