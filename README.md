@@ -24,11 +24,18 @@ A collection of lightweight, production-ready shell scripts to manage applicatio
 
 ### 3️⃣ `deploy.sh`
 **Purpose**: Deploy or update a specific application.
-- Supports **Domain-based** or **IP-based** deployment.
-- If no domain is provided, it automatically detects your server's Public IP.
+- **Project-Based Nginx**: Automatically detects `nginx.conf` in your app directory (`/srv/apps/<app-name>/nginx.conf`) and applies it.
+- If no `nginx.conf` is provided, it skips Nginx setup but still starts Docker containers.
+- Supports **Domain-based** or **IP-based** deployment (via the app's internal config).
 - Orchestrates Nginx config and Docker containers.
 
-### 4️⃣ `enable-ssl.sh`
+### 4️⃣ `nginx-template.conf`
+**Purpose**: A high-quality reference template for your application's Nginx configuration.
+- Includes **Security Headers** (X-Frame-Options, CSP, etc.).
+- Includes **Optimized Proxy Settings** and timeouts.
+- Designed to be copied into your project as `nginx.conf` and customized.
+
+### 5️⃣ `enable-ssl.sh`
 **Purpose**: Enable HTTPS for a domain using Certbot.
 - **Blocked for IP addresses** (Let's Encrypt requires a domain).
 
@@ -36,14 +43,20 @@ A collection of lightweight, production-ready shell scripts to manage applicatio
 > **What Certbot does for you:**
 > 1. Verifies domain ownership via HTTP challenge.
 > 2. Generates a valid SSL certificate.
-> 3. Edits Nginx config to add the HTTPS block.
+> 3. Edits your custom Nginx config to add the HTTPS block.
 > 4. Configures auto-renewal chron jobs.
 > 5. Reloads Nginx to apply changes.
 
-### 5️⃣ `setup-infra.sh`
+### 6️⃣ `setup-infra.sh`
 **Purpose**: Initialize the shared backbone.
 - Creates `infra-net` docker network.
 - Starts global Postgres and Redis containers.
+
+### 7️⃣ `remove.sh`
+**Purpose**: Completely remove an application, its containers, and its Nginx configuration.
+
+### 8️⃣ `restart.sh`
+**Purpose**: Quickly restart an application's containers.
 
 ---
 
@@ -70,13 +83,15 @@ Any app you deploy can join the `infra-net` to access these services without exp
    sudo ./bootstrap.sh
    sudo ./firewall-setup.sh
    ```
-4. **Deploy an app**:
+4. **Prepare your app folder**:
+   - Ensure your app has a `docker-compose.yml`.
+   - Add a custom `nginx.conf` if you want Nginx proxying. (See `nginx-template.conf` for a reference).
+5. **Deploy**:
    ```bash
    ./deploy.sh <your-app-name>
    ```
-   *Tip: Leave the domain prompt empty if you only want to use the Public IP.*
 
-5. **Enable SSL**:
+6. **Enable SSL** (Optional):
    ```bash
    ./enable-ssl.sh <your-domain>
    ```

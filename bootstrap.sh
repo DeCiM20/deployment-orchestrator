@@ -8,10 +8,19 @@ echo "🚀 Starting server bootstrap..."
 echo "🔄 Updating system packages..."
 apt update && apt upgrade -y
 
-# 2. Install docker and dependencies
-echo "🐳 Installing Docker and Docker Compose plugin..."
-apt install -y apt-transport-https ca-certificates curl software-properties-common
-apt install -y docker.io docker-compose-plugin
+# 2. Install Docker and Docker Compose
+echo "🐳 Installing Docker using official script..."
+curl -fsSL https://get.docker.com | sh
+
+# Ensure the current user can run docker (if not root)
+if [ "$EUID" -ne 0 ]; then
+    echo "🔐 Adding $(whoami) to docker group..."
+    sudo usermod -aG docker "$(whoami)"
+fi
+
+echo "🐳 Verifying Docker installation..."
+docker --version
+docker compose version
 
 # 3. Enable and start docker
 echo "⚙️ Enabling Docker service..."

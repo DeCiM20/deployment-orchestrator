@@ -62,7 +62,31 @@ else
 fi
 
 # 2. Setup Nginx config
-"$(dirname "$0")/create-nginx.sh" "$APP_NAME" "$DOMAIN" "$PORT"
+NGINX_CONF_SRC="$APP_DIR/nginx.conf"
+NGINX_CONF_DEST="$NGINX_AVAILABLE/$APP_NAME.conf"
+
+if [ -f "$NGINX_CONF_SRC" ]; then
+    echo "🌐 Found custom Nginx config at $NGINX_CONF_SRC"
+    sudo cp "$NGINX_CONF_SRC" "$NGINX_CONF_DEST"
+    
+    # Enable if not already
+    if [ ! -L "$NGINX_ENABLED/$APP_NAME.conf" ]; then
+        echo "🔗 Enabling Nginx config..."
+        sudo ln -sf "$NGINX_CONF_DEST" "$NGINX_ENABLED/"
+    fi
+    
+    echo "🧪 Testing Nginx configuration..."
+    if sudo nginx -t; then
+        echo "♻️  Reloading Nginx..."
+        sudo systemctl reload nginx
+    else
+        echo "❌ Nginx configuration test failed! Please check your nginx.conf."
+        exit 1
+    fi
+else
+    echo "ℹ️  No nginx.conf found in $APP_DIR. Skipping Nginx setup."
+    echo "💡 You can use $(dirname "$0")/nginx-template.conf as a reference."
+fi
 
 # 3. Start containers
 echo "🚀 Starting containers for $APP_NAME..."
