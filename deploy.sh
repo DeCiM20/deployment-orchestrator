@@ -22,12 +22,12 @@ CONFIG_FILE="$APP_DIR/.env"
 # 1. Initialize app directory
 if [ ! -d "$APP_DIR" ]; then
     echo "🏗️  Setting up new application: $APP_NAME"
-    mkdir -p "$APP_DIR"
-    
     # Ask for Git URL (optional)
     read -p "❓ Git Repository URL (leave empty if manual upload): " GIT_URL
-    if [ -not -z "$GIT_URL" ]; then
+    if [ -n "$GIT_URL" ]; then
         git clone "$GIT_URL" "$APP_DIR"
+    else
+        mkdir -p "$APP_DIR"
     fi
     
     # Ask for Domain and Port
@@ -61,32 +61,8 @@ else
     fi
 fi
 
-# 2. Setup Nginx config
-NGINX_CONF_SRC="$APP_DIR/nginx.conf"
-NGINX_CONF_DEST="$NGINX_AVAILABLE/$APP_NAME.conf"
-
-if [ -f "$NGINX_CONF_SRC" ]; then
-    echo "🌐 Found custom Nginx config at $NGINX_CONF_SRC"
-    sudo cp "$NGINX_CONF_SRC" "$NGINX_CONF_DEST"
-    
-    # Enable if not already
-    if [ ! -L "$NGINX_ENABLED/$APP_NAME.conf" ]; then
-        echo "🔗 Enabling Nginx config..."
-        sudo ln -sf "$NGINX_CONF_DEST" "$NGINX_ENABLED/"
-    fi
-    
-    echo "🧪 Testing Nginx configuration..."
-    if sudo nginx -t; then
-        echo "♻️  Reloading Nginx..."
-        sudo systemctl reload nginx
-    else
-        echo "❌ Nginx configuration test failed! Please check your nginx.conf."
-        exit 1
-    fi
-else
-    echo "ℹ️  No nginx.conf found in $APP_DIR. Skipping Nginx setup."
-    echo "💡 You can use $(dirname "$0")/nginx-template.conf as a reference."
-fi
+# 2. Setup Nginx config (Skipped - handled per project)
+# Note: Ensure your project has its own Nginx configuration if needed.
 
 # 3. Start containers
 echo "🚀 Starting containers for $APP_NAME..."
