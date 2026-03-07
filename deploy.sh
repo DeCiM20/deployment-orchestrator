@@ -7,7 +7,6 @@ APP_NAME=$1
 APPS_ROOT="/srv/apps"
 NGINX_AVAILABLE="/etc/nginx/sites-available"
 NGINX_ENABLED="/etc/nginx/sites-enabled"
-TEMPLATE_FILE="$(dirname "$0")/nginx-template.conf"
 
 # Validate input
 if [ -z "$APP_NAME" ]; then
@@ -61,8 +60,31 @@ else
     fi
 fi
 
-# 2. Setup Nginx config (Skipped - handled per project)
-# Note: Ensure your project has its own Nginx configuration if needed.
+# 2. Setup Nginx config
+NGINX_CONF_SRC="$APP_DIR/nginx.conf"
+NGINX_CONF_DEST="$NGINX_AVAILABLE/$APP_NAME.conf"
+
+if [ -f "$NGINX_CONF_SRC" ]; then
+    echo "🌐 Found pre-configured Nginx config at $NGINX_CONF_SRC"
+    sudo cp "$NGINX_CONF_SRC" "$NGINX_CONF_DEST"
+    
+    # Enable if not already
+    if [ ! -L "$NGINX_ENABLED/$APP_NAME.conf" ]; then
+        echo "🔗 Enabling Nginx config..."
+        sudo ln -sf "$NGINX_CONF_DEST" "$NGINX_ENABLED/"
+    fi
+    
+    echo "🧪 Testing Nginx configuration..."
+    if sudo nginx -t; then
+        echo "♻️  Reloading Nginx..."
+        sudo systemctl reload nginx
+    else
+        echo "❌ Nginx configuration test failed! Please check your nginx.conf."
+        exit 1
+    fi
+else
+    echo "ℹ️  No nginx.conf found in $APP_DIR. Skipping Nginx setup."
+fi
 
 # 3. Start containers
 echo "🚀 Starting containers for $APP_NAME..."
