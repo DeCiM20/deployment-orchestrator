@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Restart app containers safely.
-# Usage: ./restart.sh <appName>
+# Usage: ./restart.sh <application>
 set -e
 
 APP_NAME=$1
@@ -8,7 +8,7 @@ APPS_ROOT="/srv/apps"
 
 if [ -z "$APP_NAME" ]; then
     echo "❌ Error: App name is required."
-    echo "Usage: ./restart.sh <appName>"
+    echo "Usage: ./restart.sh <application>"
     exit 1
 fi
 

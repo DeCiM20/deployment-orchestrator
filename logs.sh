@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # View app logs quickly.
-# Usage: ./logs.sh <appName>
+# Usage: ./logs.sh <application>
 set -e
 
 APP_NAME=$1

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Completely remove an application.
 # This is destructive!
-# Usage: ./remove.sh <appName>
+# Usage: ./remove.sh <application>
 set -e
 
 APP_NAME=$1
@@ -11,7 +11,7 @@ NGINX_ENABLED="/etc/nginx/sites-enabled"
 
 if [ -z "$APP_NAME" ]; then
     echo "❌ Error: App name is required."
-    echo "Usage: ./remove.sh <appName>"
+    echo "Usage: ./remove.sh <application>"
     exit 1
 fi
 
