@@ -5,11 +5,11 @@ set -e
 echo "🏗️  Setting up global infrastructure..."
 
 # 1. Create docker network if it doesn't exist
-if ! docker network ls | grep -q "infra-net"; then
-    echo "🌐 Creating docker network: infra-net..."
-    docker network create infra-net
+if ! docker network ls | grep -q "internal"; then
+    echo "🌐 Creating docker network: internal..."
+    docker network create internal
 else
-    echo "✅ Docker network 'infra-net' already exists."
+    echo "✅ Docker network 'internal' already exists."
 fi
 
 # 2. Get Infrastructure Password

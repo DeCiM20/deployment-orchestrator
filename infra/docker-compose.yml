@@ -10,7 +10,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
-      - infra-net
+      - internal
 
   redis:
     image: redis:7-alpine
@@ -19,10 +19,10 @@ services:
     volumes:
       - redis_data:/data
     networks:
-      - infra-net
+      - internal
 
 networks:
-  infra-net:
+  internal:
     external: true
 
 volumes:
