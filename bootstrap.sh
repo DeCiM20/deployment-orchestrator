@@ -27,11 +27,9 @@ echo "⚙️ Enabling Docker service..."
 systemctl enable docker
 systemctl start docker
 
-# 4. Install nginx & certbot
-echo "🔌 Installing Nginx and Certbot..."
-apt install -y nginx certbot python3-certbot-nginx
-systemctl enable nginx
-systemctl start nginx
+# 4. Install tools
+echo "🔌 Installing essential tools..."
+apt install -y curl git jq
 
 # 5. Install ufw
 echo "🛡️ Installing UFW (Uncomplicated Firewall)..."

@@ -6,8 +6,7 @@ set -e
 
 APP_NAME=$1
 APPS_ROOT="/srv/apps"
-NGINX_AVAILABLE="/etc/nginx/sites-available"
-NGINX_ENABLED="/etc/nginx/sites-enabled"
+APPS_ROOT="/srv/apps"
 
 if [ -z "$APP_NAME" ]; then
     echo "❌ Error: App name is required."
@@ -42,16 +41,6 @@ if [ -f "docker-compose.yml" ] || [ -f "compose.yaml" ]; then
         docker compose down --rmi all
     fi
 fi
-
-# 2. Remove Nginx config
-echo "🌐 Removing Nginx configuration..."
-sudo rm -f "$NGINX_ENABLED/$APP_NAME.conf"
-sudo rm -f "$NGINX_AVAILABLE/$APP_NAME.conf"
-
-echo "🧪 Testing Nginx configuration..."
-sudo nginx -t
-echo "♻️  Reloading Nginx..."
-sudo systemctl reload nginx
 
 # 3. Remove app directory
 echo "📁 Deleting application directory: $APP_DIR"

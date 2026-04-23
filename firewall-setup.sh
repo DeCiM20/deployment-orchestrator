@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time firewall initialization.
-# Only nginx (80/443) and SSH (22) will be public.
+# 3. Only Traefik (80/443) and SSH (22) will be public.
 set -e
 
 echo "🛡️ Setting up UFW firewall..."
@@ -23,4 +23,4 @@ ufw --force enable
 # Show status
 ufw status verbose
 
-echo "✅ Firewall setup complete. Apps should only be accessible via Nginx proxy."
+echo "✅ Firewall setup complete. Apps should only be accessible via Traefik proxy."

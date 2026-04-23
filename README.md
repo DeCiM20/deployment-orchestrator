@@ -1,73 +1,68 @@
 # Deployment Orchestrator 🚀
 
-A collection of lightweight, production-ready shell scripts to manage application deployments on a VPS/EC2 using Docker and Nginx.
+A collection of lightweight, production-ready shell scripts to manage application deployments on a VPS/EC2 using Docker and Traefik.
 
 ## 🏗️ Architecture Philosophy
+
 - **Secure**: No application ports are ever exposed to the public internet via the firewall.
-- **Controlled**: Only Nginx (80/443) and SSH (22) are open.
-- **Predictable**: Applications run in isolated Docker containers, proxied via Nginx.
-- **Shared Infrastructure**: A global `infra-net` network allows apps to communicate with shared services like Postgres and Redis.
+- **Controlled**: Only Traefik (80/443) and SSH (22) are open.
+- **Isolated**: Dual-network structure (`web` and `internal`) ensures databases are never reachable from the internet.
+- **Automated SSL**: SSL certificates are automatically managed and renewed by Traefik using Let's Encrypt.
+- **Dynamic**: Applications are automatically discovered and routed by Traefik using Docker labels.
 
 ---
 
 ## 📂 File Explanations
 
 ### 1️⃣ `bootstrap.sh`
+
 **Purpose**: One-time server initialization.
-- Updates system packages and installs Docker, Nginx, Certbot, and UFW.
+
+- Updates system packages and installs Docker and UFW.
 - Creates `/srv/apps` for your deployments.
-- **Automatically initializes global infrastructure** (Network, Postgres, Redis).
+- **Automatically initializes global infrastructure** (Networks, Traefik, Postgres, Redis).
 
 ### 2️⃣ `firewall-setup.sh`
+
 **Purpose**: Secure the server with a strict firewall.
+
 - Allows only ports 22, 80, and 443.
 
 ### 3️⃣ `deploy.sh`
+
 **Purpose**: Deploy or update a specific application.
-- **Project-Based Nginx**: Automatically detects `nginx.conf` in your app directory (`/srv/apps/<app-name>/nginx.conf`) and applies it.
-- If no `nginx.conf` is provided, it skips Nginx setup but still starts Docker containers.
-- Supports **Domain-based** or **IP-based** deployment (via the app's internal config).
-- Orchestrates Nginx config and Docker containers.
 
-### 4️⃣ `nginx-template.conf`
-**Purpose**: A high-quality reference template for your application's Nginx configuration.
-- Includes **Security Headers** (X-Frame-Options, CSP, etc.).
-- Includes **Optimized Proxy Settings** and timeouts.
-- Designed to be copied into your project as `nginx.conf` and customized.
+- Pulls the latest code and restarts containers via `docker compose`.
+- **Automatic Routing**: In a Traefik setup, Traefik will automatically pick up the new container via labels.
+- You must ensure the correct Traefik labels are present in your app's `docker-compose.yml`.
 
-### 5️⃣ `enable-ssl.sh`
-**Purpose**: Enable HTTPS for a domain using Certbot.
-- **Blocked for IP addresses** (Let's Encrypt requires a domain).
+### 4️⃣ `setup-infra.sh`
 
-> [!NOTE]
-> **What Certbot does for you:**
-> 1. Verifies domain ownership via HTTP challenge.
-> 2. Generates a valid SSL certificate.
-> 3. Edits your custom Nginx config to add the HTTPS block.
-> 4. Configures auto-renewal chron jobs.
-> 5. Reloads Nginx to apply changes.
-
-### 6️⃣ `setup-infra.sh`
 **Purpose**: Initialize the shared backbone.
-- Creates `infra-net` docker network.
-- Starts global Postgres and Redis containers.
 
-### 7️⃣ `remove.sh`
-**Purpose**: Completely remove an application, its containers, and its Nginx configuration.
+- Creates `web` and `internal` docker networks.
+- Starts Traefik (Reverse Proxy & SSL).
+- Starts global Postgres and Redis containers on the `internal` network.
 
-### 8️⃣ `restart.sh`
+### 5️⃣ `remove.sh`
+
+**Purpose**: Completely remove an application and its containers.
+
+### 6️⃣ `restart.sh`
+
 **Purpose**: Quickly restart an application's containers.
 
 ---
 
 ## 🛠️ Global Infrastructure
 
-Shared services are managed in the `infra/` directory. By default, they are connected to the `infra-net` network.
+Shared services are managed in the `infra/` directory.
 
-- **Postgres**: `global-postgres:5432`
-- **Redis**: `global-redis:6379`
+- **Postgres**: `postgres:5432` (Only accessible via `internal` network)
+- **Redis**: `redis:6379` (Only accessible via `internal` network)
+- **Traefik**: Automated reverse proxy on the `web` network.
 
-Any app you deploy can join the `infra-net` to access these services without exposing them publicly.
+Any app you deploy can join the `web` network to be discovered by Traefik and the `internal` network to access shared databases without exposing them publicly.
 
 ---
 
@@ -85,13 +80,26 @@ Any app you deploy can join the `infra-net` to access these services without exp
    ```
 4. **Prepare your app folder**:
    - Ensure your app has a `docker-compose.yml`.
-   - Add a custom `nginx.conf` if you want Nginx proxying. (See `nginx-template.conf` for a reference).
+   - Add Traefik labels to your app's services for routing and SSL.
 5. **Deploy**:
+
    ```bash
    ./deploy.sh <your-app-name>
    ```
 
-6. **Enable SSL** (Optional):
-   ```bash
-   ./enable-ssl.sh <your-domain>
-   ```
+## 🔒 Traefik Configuration
+
+Your application's `docker-compose.yml` should include labels like:
+
+```yaml
+services:
+  myapp:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.myapp.rule=Host(`yourdomain.com`)"
+      - "traefik.http.routers.myapp.entrypoints=websecure"
+      - "traefik.http.routers.myapp.tls.certresolver=letsencrypt"
+    networks:
+      - web
+      - internal
+```

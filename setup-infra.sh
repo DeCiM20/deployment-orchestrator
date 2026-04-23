@@ -4,13 +4,15 @@ set -e
 
 echo "🏗️  Setting up global infrastructure..."
 
-# 1. Create docker network if it doesn't exist
-if ! docker network ls | grep -q "infra-net"; then
-    echo "🌐 Creating docker network: infra-net..."
-    docker network create infra-net
-else
-    echo "✅ Docker network 'infra-net' already exists."
-fi
+# 1. Create docker networks if they don't exist
+for network in "web" "internal"; do
+    if ! docker network ls | grep -q "$network"; then
+        echo "🌐 Creating docker network: $network..."
+        docker network create "$network"
+    else
+        echo "✅ Docker network '$network' already exists."
+    fi
+done
 
 # 2. Get Infrastructure Password
 if [ -z "$POSTGRES_PASSWORD" ]; then
@@ -23,7 +25,19 @@ if [ -z "$POSTGRES_PASSWORD" ]; then
     exit 1
 fi
 
-# 3. Start infrastructure containers
+# 3. Start Traefik
+TRAEFIK_DIR="$(dirname "$0")/traefik"
+if [ -d "$TRAEFIK_DIR" ]; then
+    echo "🚀 Starting Traefik..."
+    cd "$TRAEFIK_DIR"
+    docker compose up -d
+    echo "✅ Traefik is up."
+else
+    echo "❌ Error: Traefik directory not found at $TRAEFIK_DIR"
+    exit 1
+fi
+
+# 4. Start infrastructure containers
 INFRA_DIR="$(dirname "$0")/infra"
 if [ -d "$INFRA_DIR" ]; then
     echo "🚀 Starting Postgres and Redis..."
