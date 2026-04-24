@@ -5,7 +5,6 @@ set -e
 
 APP_NAME=$1
 APPS_ROOT="/srv/apps"
-APPS_ROOT="/srv/apps"
 
 # Validate input
 if [ -z "$APP_NAME" ]; then
@@ -52,5 +51,9 @@ echo "🌐 Traefik will automatically detect and route to $APP_NAME if configure
 # 4. Show status
 echo "📊 Current status of $APP_NAME:"
 docker compose ps
+
+# 5. Cleanup old images
+echo "🧹 Cleaning up old images..."
+docker image prune -f
 
 echo "✅ Deployment of $APP_NAME complete!"
