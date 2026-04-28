@@ -14,7 +14,7 @@ providers:
 certificatesResolvers:
   letsencrypt:
     acme:
-      email: [EMAIL_ADDRESS]
+      email: ${ACME_EMAIL}
       storage: /letsencrypt/acme.json
       httpChallenge:
         entryPoint: web

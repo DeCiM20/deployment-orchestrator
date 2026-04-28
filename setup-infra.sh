@@ -25,19 +25,41 @@ if [ -z "$POSTGRES_PASSWORD" ]; then
     exit 1
 fi
 
-# 3. Start Traefik
+# 3. Get ACME Email for Let's Encrypt
+if [ -z "$ACME_EMAIL" ]; then
+    read -p "📧 Enter email for Let's Encrypt (ACME): " ACME_EMAIL
+    echo "" # New line after input
+fi
+
+if [ -z "$ACME_EMAIL" ]; then
+    echo "❌ Error: ACME email cannot be empty."
+    exit 1
+fi
+
+export ACME_EMAIL
+
+# 4. Start Traefik
 TRAEFIK_DIR="$(dirname "$0")/traefik"
 if [ -d "$TRAEFIK_DIR" ]; then
     echo "🚀 Starting Traefik..."
+
+    # Render traefik.yml from template with environment variables
+    envsubst < "$TRAEFIK_DIR/config/traefik.yml" > "$TRAEFIK_DIR/config/traefik.rendered.yml"
+    mv "$TRAEFIK_DIR/config/traefik.rendered.yml" "$TRAEFIK_DIR/config/traefik.yml"
+
+    # Ensure acme.json has correct permissions (required by Traefik)
+    touch "$TRAEFIK_DIR/config/acme.json"
+    chmod 600 "$TRAEFIK_DIR/config/acme.json"
+
     cd "$TRAEFIK_DIR"
-    docker compose up -d
+    ACME_EMAIL=$ACME_EMAIL docker compose up -d
     echo "✅ Traefik is up."
 else
     echo "❌ Error: Traefik directory not found at $TRAEFIK_DIR"
     exit 1
 fi
 
-# 4. Start infrastructure containers
+# 5. Start infrastructure containers
 INFRA_DIR="$(dirname "$0")/infra"
 if [ -d "$INFRA_DIR" ]; then
     echo "🚀 Starting Postgres and Redis..."
