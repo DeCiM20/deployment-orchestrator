@@ -6,6 +6,7 @@ export GIT_TERMINAL_PROMPT=0
 
 APP_NAME=$1
 APPS_ROOT="/srv/apps"
+DEPLOYMENT_LOG="$APPS_ROOT/deployments.log"
 
 # Validate input
 if [ -z "$APP_NAME" ]; then
@@ -62,5 +63,18 @@ docker compose ps
 # 5. Cleanup old images
 echo "🧹 Cleaning up old images..."
 docker image prune -f
+
+# 6. Log deployment version
+if [ -d ".git" ]; then
+    VERSION_HASH=$(git rev-parse --short HEAD)
+    COMMIT_MSG=$(git log -1 --format=%s | cut -c1-50)
+    TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+    
+    echo "📝 Logging deployment of $APP_NAME ($VERSION_HASH)..."
+    # Ensure log file exists and is writable
+    touch "$DEPLOYMENT_LOG" 2>/dev/null || true
+    echo "$TIMESTAMP | $APP_NAME | $VERSION_HASH | $COMMIT_MSG" >> "$DEPLOYMENT_LOG"
+    echo "$VERSION_HASH" > ".deployed_version"
+fi
 
 echo "✅ Deployment of $APP_NAME complete!"
