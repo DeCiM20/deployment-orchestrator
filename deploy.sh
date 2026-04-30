@@ -2,6 +2,7 @@
 # Deploy or update an application.
 # Usage: ./deploy.sh <application>
 set -e
+export GIT_TERMINAL_PROMPT=0
 
 APP_NAME=$1
 APPS_ROOT="/srv/apps"
@@ -30,7 +31,13 @@ cd "$APP_DIR"
 # Pull latest code if it's a git repo
 if [ -d ".git" ]; then
     echo "📥 Pulling latest changes..."
-    git pull
+    if ! git pull; then
+        echo "❌ Error: Git pull failed. This might be due to missing credentials or network issues."
+        echo "💡 Tip: If you're being prompted for credentials, try configuring a credential helper:"
+        echo "   git config --global credential.helper store"
+        echo "   Or use SSH instead of HTTPS for your remote URL."
+        exit 1
+    fi
 fi
 
 if [ ! -f "docker-compose.yml" ] && [ ! -f "compose.yaml" ]; then
