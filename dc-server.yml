@@ -1,0 +1,31 @@
+services:
+  server:
+    image: image:latest
+    container_name: image
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=web"
+
+      # 🌍 HTTPS Router
+      - "traefik.http.routers.domain-api.rule=Host(`api.domain.com`)"
+      - "traefik.http.routers.domain-api.entrypoints=websecure"
+      - "traefik.http.routers.domain-api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.domain-api.service=domain-api"
+      - "traefik.http.routers.domain-api.middlewares=hsts"
+
+      # 🔁 HTTP Redirect Router
+      - "traefik.http.routers.domain-api-http.rule=Host(`api.getstayops.com`)"
+      - "traefik.http.routers.domain-api-http.entrypoints=web"
+      - "traefik.http.routers.domain-api-http.middlewares=redirect-to-https"
+      - "traefik.http.routers.domain-api-http.service=domain-api"
+
+      # 🔌 Service definition
+      - "traefik.http.services.domain-api.loadbalancer.server.port=3001"
+
+      # 🔐 HSTS Middleware
+      - "traefik.http.middlewares.hsts.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.hsts.headers.stsIncludeSubdomains=true"
+      - "traefik.http.middlewares.hsts.headers.stsPreload=true"
+
+      # 🔁 Redirect Middleware
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
