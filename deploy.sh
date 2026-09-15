@@ -47,9 +47,28 @@ if [ ! -f "docker-compose.yml" ] && [ ! -f "compose.yaml" ]; then
     exit 1
 fi
 
-echo "🏗️  Building and starting containers..."
+echo "🏗️  Starting containers..."
+
+# Extract git release tag and commit hash
+if [ -d ".git" ]; then
+    export RELEASE_TAG=$(git describe --tags --always 2>/dev/null || git rev-parse --short HEAD)
+    export GIT_COMMIT_SHA=$(git rev-parse --short HEAD)
+    echo "🏷️  Release Tag: $RELEASE_TAG"
+    echo "📌 Commit SHA:  $GIT_COMMIT_SHA"
+fi
+
+read -r -p "❓ Do you want to do a full build (e.g., dependencies changed)? [y/N] " should_build
+should_build=${should_build:-N}
+
 docker compose pull || true
-docker compose up -d --build
+
+if [[ "$should_build" =~ ^[Yy]$ ]]; then
+    echo "🏗️  Running docker compose with --build..."
+    docker compose up -d --build
+else
+    echo "⚡ Running docker compose without --build..."
+    docker compose up -d
+fi
 
 # 3. Notification (Optional)
 # In a Traefik setup, Traefik will automatically pick up the new container via labels.
