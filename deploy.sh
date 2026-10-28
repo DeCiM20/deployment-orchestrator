@@ -1,99 +1,106 @@
 #!/usr/bin/env bash
-# Deploy or update an application.
-# Usage: ./deploy.sh <application>
+# Deploy or update an application using pre-built images from GHCR (or container registries).
+# Usage: ./deploy.sh <app-folder-name> [path/to/source.env]
 set -e
-export GIT_TERMINAL_PROMPT=0
 
-APP_NAME=$1
+APP_NAME="$1"
+SOURCE_ENV="$2"
 APPS_ROOT="/srv/apps"
 DEPLOYMENT_LOG="$APPS_ROOT/deployments.log"
 
-# Validate input
+# 1. Validate arguments
 if [ -z "$APP_NAME" ]; then
-    echo "❌ Error: App name is required."
-    echo "Usage: ./deploy.sh <application>"
+    echo "❌ Error: Application folder name is required."
+    echo "Usage: ./deploy.sh <app-folder-name> [path/to/source.env]"
+    echo "Example: ./deploy.sh my-service"
+    echo "Example with env seeding: ./deploy.sh my-service ./envs/my-service.env"
     exit 1
 fi
 
 APP_DIR="$APPS_ROOT/$APP_NAME"
 
-# 1. Validate application directory
+# 2. Check application directory
 if [ ! -d "$APP_DIR" ]; then
-    echo "❌ Error: Application directory $APP_DIR does not exist."
-    echo "Run ./clone-app.sh first if this is a new app."
+    echo "❌ Error: Target application directory '$APP_DIR' does not exist."
+    echo "Please create '$APP_DIR' with your docker-compose.yml first."
     exit 1
 fi
 
-echo "🚀 Deploying/Updating application: $APP_NAME"
-
-# 2. Update code and start containers
+echo "🚀 Deploying application: $APP_NAME ($APP_DIR)"
 cd "$APP_DIR"
 
-# Pull latest code if it's a git repo
-if [ -d ".git" ]; then
-    echo "📥 Pulling latest changes..."
-    if ! git pull; then
-        echo "❌ Error: Git pull failed. This might be due to missing credentials or network issues."
-        echo "💡 Tip: If you're being prompted for credentials, try configuring a credential helper:"
-        echo "   git config --global credential.helper store"
-        echo "   Or use SSH instead of HTTPS for your remote URL."
+# 3. Validate Docker Compose file
+COMPOSE_FILE=""
+if [ -f "docker-compose.yml" ]; then
+    COMPOSE_FILE="docker-compose.yml"
+elif [ -f "compose.yaml" ]; then
+    COMPOSE_FILE="compose.yaml"
+elif [ -f "docker-compose.yaml" ]; then
+    COMPOSE_FILE="docker-compose.yaml"
+else
+    echo "❌ Error: No docker-compose file found in $APP_DIR"
+    echo "Expected docker-compose.yml or compose.yaml."
+    exit 1
+fi
+
+# 4. Seed / Update environment file (.env)
+if [ -n "$SOURCE_ENV" ]; then
+    if [ -f "$SOURCE_ENV" ]; then
+        echo "🌱 Seeding .env from $SOURCE_ENV into $APP_DIR/.env..."
+        cp -f "$SOURCE_ENV" "$APP_DIR/.env"
+        chmod 600 "$APP_DIR/.env"
+    else
+        echo "❌ Error: Source env file '$SOURCE_ENV' does not exist."
         exit 1
+    fi
+elif [ ! -f "$APP_DIR/.env" ]; then
+    # Look for a local .env in the orchestrator directory matching the app name or default .env
+    ORCHESTRATOR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    if [ -f "$ORCHESTRATOR_DIR/.env.$APP_NAME" ]; then
+        echo "🌱 Seeding .env from $ORCHESTRATOR_DIR/.env.$APP_NAME..."
+        cp -f "$ORCHESTRATOR_DIR/.env.$APP_NAME" "$APP_DIR/.env"
+        chmod 600 "$APP_DIR/.env"
+    elif [ -f "$ORCHESTRATOR_DIR/.env" ]; then
+        echo "🌱 No app-specific .env found; seeding from orchestrator .env..."
+        cp -f "$ORCHESTRATOR_DIR/.env" "$APP_DIR/.env"
+        chmod 600 "$APP_DIR/.env"
+    else
+        echo "ℹ️  No source .env specified and no existing .env found in $APP_DIR. Continuing..."
+    fi
+else
+    echo "ℹ️  Existing $APP_DIR/.env found and preserved."
+fi
+
+# 5. Check GHCR / Registry Authentication (Optional helper)
+if grep -Eq 'ghcr\.io' "$COMPOSE_FILE"; then
+    echo "🔍 GHCR registry image detected in $COMPOSE_FILE."
+    if [ -n "$GHCR_TOKEN" ] && [ -n "$GHCR_USERNAME" ]; then
+        echo "🔑 Logging in to ghcr.io using provided credentials..."
+        echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
     fi
 fi
 
-if [ ! -f "docker-compose.yml" ] && [ ! -f "compose.yaml" ]; then
-    echo "⚠️  Warning: No docker-compose.yml found in $APP_DIR"
-    echo "Please ensure your docker-compose file is present before running again."
-    exit 1
-fi
+# 6. Pull latest pre-built container images from GHCR / registry
+echo "📥 Pulling latest pre-built images from registry..."
+docker compose -f "$COMPOSE_FILE" pull
 
-echo "🏗️  Starting containers..."
+# 7. Start/recreate containers with zero-downtime where possible
+echo "⚡ Starting containers with updated images..."
+docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 
-# Extract git release tag and commit hash
-if [ -d ".git" ]; then
-    export RELEASE_TAG=$(git describe --tags --always 2>/dev/null || git rev-parse --short HEAD)
-    export GIT_COMMIT_SHA=$(git rev-parse --short HEAD)
-    echo "🏷️  Release Tag: $RELEASE_TAG"
-    echo "📌 Commit SHA:  $GIT_COMMIT_SHA"
-fi
+# 8. Check health and running status
+echo "📊 Current container status for $APP_NAME:"
+docker compose -f "$COMPOSE_FILE" ps
 
-read -r -p "❓ Do you want to do a full build (e.g., dependencies changed)? [y/N] " should_build
-should_build=${should_build:-N}
-
-docker compose pull || true
-
-if [[ "$should_build" =~ ^[Yy]$ ]]; then
-    echo "🏗️  Running docker compose with --build..."
-    docker compose up -d --build
-else
-    echo "⚡ Running docker compose without --build..."
-    docker compose up -d
-fi
-
-# 3. Notification (Optional)
-# In a Traefik setup, Traefik will automatically pick up the new container via labels.
-# You just need to ensure the labels are correct in your app's docker-compose.yml.
-echo "🌐 Traefik will automatically detect and route to $APP_NAME if configured with correct labels."
-
-# 4. Show status
-echo "📊 Current status of $APP_NAME:"
-docker compose ps
-
-# 5. Cleanup old images
-echo "🧹 Cleaning up old images..."
+# 9. Clean up dangling/unused images to save server disk space
+echo "🧹 Cleaning up obsolete docker images..."
 docker image prune -f
 
-# 6. Log deployment version
-if [ -d ".git" ]; then
-    VERSION_HASH=$(git rev-parse --short HEAD)
-    COMMIT_MSG=$(git log -1 --format=%s | cut -c1-50)
-    TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-    
-    echo "📝 Logging deployment of $APP_NAME ($VERSION_HASH)..."
-    # Ensure log file exists and is writable
-    touch "$DEPLOYMENT_LOG" 2>/dev/null || true
-    echo "$TIMESTAMP | $APP_NAME | $VERSION_HASH | $COMMIT_MSG" >> "$DEPLOYMENT_LOG"
-    echo "$VERSION_HASH" > ".deployed_version"
-fi
+# 10. Record deployment log
+TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+mkdir -p "$APPS_ROOT"
+touch "$DEPLOYMENT_LOG" 2>/dev/null || true
+echo "$TIMESTAMP | $APP_NAME | Deployed via pre-built image pull" >> "$DEPLOYMENT_LOG"
 
-echo "✅ Deployment of $APP_NAME complete!"
+echo "🌐 Traefik automatically discovers and routes traffic to $APP_NAME via Docker labels."
+echo "✅ Deployment of $APP_NAME completed successfully!"

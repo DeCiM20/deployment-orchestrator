@@ -29,7 +29,8 @@ systemctl start docker
 
 # 4. Install tools
 echo "🔌 Installing essential tools..."
-apt install -y curl git jq
+apt install -y curl git jq gettext-base
+
 
 # 5. Install ufw
 echo "🛡️ Installing UFW (Uncomplicated Firewall)..."
@@ -46,7 +47,8 @@ echo "🔐 Setting permissions for $TARGET_USER on /srv/apps..."
 chown -R "$TARGET_USER":"$TARGET_USER" /srv/apps
 
 # 8. Setup Global Infrastructure
-echo "🏗️  Initializing global infrastructure (Postgres, Redis, Network)..."
-bash "$(dirname "$0")/setup-infra.sh"
+echo "🏗️  Initializing global infrastructure (Network, Traefik, Redis, Postgres)..."
+bash "$(dirname "$0")/setup/infra.sh"
+
 
 echo "✅ Bootstrap complete! Your server is ready."

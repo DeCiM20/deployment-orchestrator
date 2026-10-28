@@ -1,0 +1,13 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Traefik runtime files
+traefik/config/traefik.yml
+traefik/config/acme.json
+
+# Logs & temp files
+*.log
+deployments.log
+.deployed_version

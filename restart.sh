@@ -20,16 +20,22 @@ if [ ! -d "$APP_DIR" ]; then
 fi
 
 echo "♻️  Restarting $APP_NAME..."
-cd "$APP_DIR"
-
-if [ ! -f "docker-compose.yml" ] && [ ! -f "compose.yaml" ]; then
-    echo "❌ Error: No docker-compose.yml found in $APP_DIR"
+COMPOSE_FILE=""
+if [ -f "docker-compose.yml" ]; then
+    COMPOSE_FILE="docker-compose.yml"
+elif [ -f "compose.yaml" ]; then
+    COMPOSE_FILE="compose.yaml"
+elif [ -f "docker-compose.yaml" ]; then
+    COMPOSE_FILE="docker-compose.yaml"
+else
+    echo "❌ Error: No docker-compose file found in $APP_DIR"
     exit 1
 fi
 
-docker compose restart
+docker compose -f "$COMPOSE_FILE" restart
 
 echo "📊 Status after restart:"
-docker compose ps
+docker compose -f "$COMPOSE_FILE" ps
+
 
 echo "✅ $APP_NAME restarted successfully."

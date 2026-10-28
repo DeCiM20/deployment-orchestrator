@@ -22,35 +22,57 @@ A collection of lightweight, production-ready shell scripts to manage applicatio
 - Creates `/srv/apps` for your deployments.
 - **Automatically initializes global infrastructure** (Networks, Traefik, Postgres, Redis).
 
-### 2️⃣ `firewall-setup.sh`
+### 2️⃣ `setup/firewall.sh`
 
 **Purpose**: Secure the server with a strict firewall.
 
 - Allows only ports 22, 80, and 443.
 
+
 ### 3️⃣ `deploy.sh`
 
-**Purpose**: Deploy or update a specific application.
+**Purpose**: Deploy or update an application using pre-built images from GitHub Container Registry (GHCR) or Docker Hub.
 
-- Pulls the latest code and restarts containers via `docker compose`.
-- **Automatic Routing**: In a Traefik setup, Traefik will automatically pick up the new container via labels.
-- You must ensure the correct Traefik labels are present in your app's `docker-compose.yml`.
+- **Zero on-server builds**: Offloads image compilation to your CI/CD or local machine.
+- Pulls the latest pre-built container images and recreates containers.
+- **Seeds `.env`**: Automatically seeds or updates the app's `.env` in the target folder (`/srv/apps/<app-name>/.env`).
+- **Automatic Routing**: Traefik discovers updated containers via Docker labels.
 
-### 4️⃣ `setup-infra.sh`
+```bash
+# Deploy with existing .env in app directory:
+./deploy.sh <app-folder-name>
+
+# Deploy and seed/update .env from a source file:
+./deploy.sh <app-folder-name> /path/to/source.env
+```
+
+### 4️⃣ `setup/infra.sh`
 
 **Purpose**: Initialize the shared backbone.
 
 - Creates `web` and `internal` docker networks.
 - Starts Traefik (Reverse Proxy & SSL).
-- Starts global Postgres and Redis containers on the `internal` network.
+- Prompts whether to install shared Redis and PostgreSQL.
+- **Records answers**: All prompts and user inputs are timestamped and recorded in `setup.answers.log`.
 
-### 5️⃣ `remove.sh`
+### 5️⃣ `setup/postgres.sh`
+
+**Purpose**: Standalone PostgreSQL setup.
+
+- Can be run at any time independently to spin up shared PostgreSQL on the `internal` network (`postgres:5432`).
+- Can also be invoked during `./setup/infra.sh`.
+- Records user credentials/answers in `setup.answers.log`.
+
+
+
+### 6️⃣ `remove.sh`
 
 **Purpose**: Completely remove an application and its containers.
 
-### 6️⃣ `restart.sh`
+### 7️⃣ `restart.sh`
 
 **Purpose**: Quickly restart an application's containers.
+
 
 ---
 
@@ -71,13 +93,14 @@ Any app you deploy can join the `web` network to be discovered by Traefik and th
 1. **Clone this repository** on your production server.
 2. **Make scripts executable**:
    ```bash
-   chmod +x *.sh
+   chmod +x *.sh setup/*.sh
    ```
 3. **Initialize the server**:
    ```bash
    sudo ./bootstrap.sh
-   sudo ./firewall-setup.sh
+   sudo ./setup/firewall.sh
    ```
+
 4. **Prepare your app folder**:
    - Ensure your app has a `docker-compose.yml`.
    - Add Traefik labels to your app's services for routing and SSL.

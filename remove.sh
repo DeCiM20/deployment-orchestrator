@@ -6,7 +6,6 @@ set -e
 
 APP_NAME=$1
 APPS_ROOT="/srv/apps"
-APPS_ROOT="/srv/apps"
 
 if [ -z "$APP_NAME" ]; then
     echo "❌ Error: App name is required."
@@ -22,8 +21,9 @@ if [ ! -d "$APP_DIR" ]; then
 fi
 
 echo "⚠️  WARNING: You are about to remove '$APP_NAME'."
-echo "This will stop containers, remove the app directory, and delete Nginx configuration."
+echo "This will stop containers and delete the application directory."
 read -p "🤔 Are you sure you want to proceed? (y/N): " CONFIRM
+
 
 if [[ "$CONFIRM" != "y" && "$CONFIRM" != "Y" ]]; then
     echo "❌ Cleanup cancelled."
