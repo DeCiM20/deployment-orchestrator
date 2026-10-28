@@ -12,11 +12,13 @@ apt update && apt upgrade -y
 echo "🐳 Installing Docker using official script..."
 curl -fsSL https://get.docker.com | sh
 
-# Ensure the current user can run docker (if not root)
-if [ "$EUID" -ne 0 ]; then
-    echo "🔐 Adding $(whoami) to docker group..."
-    sudo usermod -aG docker "$(whoami)"
+# Ensure the invoking user can run docker without sudo
+INVOKING_USER="${SUDO_USER:-$USER}"
+if [ -n "$INVOKING_USER" ] && [ "$INVOKING_USER" != "root" ]; then
+    echo "🔐 Adding $INVOKING_USER to docker group..."
+    usermod -aG docker "$INVOKING_USER"
 fi
+
 
 echo "🐳 Verifying Docker installation..."
 docker --version
